@@ -3,7 +3,7 @@ let W_star, discUp; const W = (() => {
   const { D } = F, V3 = THREE.Vector3, U = {};
   const u = (n, v) => (U[n] = { value: v });
   u('uA', .95); u('uB', .05); u('uT', 0); u('uTime', 0); u('uRes', new THREE.Vector2(1, 1)); u('uPx', 1);
-  u('uRev', 60); u('uMA', new V3(...F.MA)); u('uTr', 1); u('uTilt', F.TILT); u('uOm', F.OM); u('uAng', 0); u('uPol', 0); u('uCam', new V3()); u('uHole', 0); u('uBelt', 0);
+  u('uRev', 60); u('uMA', new V3(...F.MA)); u('uTr', 1); u('uTilt', F.TILT); u('uOm', F.OM); u('uAng', 0); u('uAct', 0); u('uCy', 0); u('uSp', Array.from({ length: 24 }, () => new THREE.Vector4(0, 1, 0, 0))); u('uPol', 0); u('uCam', new V3()); u('uHole', 0); u('uBelt', 0);
   const col = h => new THREE.Color(h);
   const C = { fast: col('#62d8ff'), slow: col('#ffa94d'), pos: col('#ff6b8b'), neg: col('#7d8dff'), hcs: col('#58f0a4') };
   u('cF', C.fast); u('cS', C.slow); u('cP', C.pos); u('cN', C.neg); u('cH', C.hcs);
@@ -13,7 +13,7 @@ let W_star, discUp; const W = (() => {
   const G = `
 uniform float uA,uB,uT,uTime,uRev,uPol,uPx,uHole,uBelt; uniform vec2 uRes; uniform vec3 cF,cS,cP,cN,cH;
 float disp(float r){return 1.+uA*log(max(r,1.))+uB*(r-1.);}
-uniform vec3 uMA; uniform float uTr,uTilt,uOm,uAng;
+uniform vec3 uMA; uniform float uTr,uTilt,uOm,uAng,uAct,uCy;
 #define MA uMA
 const float DEG=57.29578;
 float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -23,7 +23,7 @@ float mla(vec3 d){return asin(clamp(dot(d,MA),-1.,1.))*DEG;}
 float lonD(vec3 d){return atan(-d.z,d.x)*DEG;} float latD(vec3 d){return asin(clamp(d.y,-1.,1.))*DEG;}
 float trHole(vec3 d){float la=latD(d);return uTr*smoothstep(14.,9.,abs(lonD(d)-3.*sin(la*.16)))*smoothstep(-11.,-6.,la);}
 float trWind(vec3 d){return uTr*smoothstep(36.,22.,abs(lonD(d)))*smoothstep(-17.,-5.,latD(d));}
-float hole(vec3 d){vec3 q=d+.05*(vec3(ns(d*9.),ns(d*9.+5.),ns(d*9.+11.))-.5)*2.;return max(smoothstep(39.,44.,abs(mla(q))),trHole(normalize(q)));}
+float hole(vec3 d){vec3 q=d+.05*(vec3(ns(d*9.),ns(d*9.+5.),ns(d*9.+11.))-.5)*2.;float k=52.*uCy*uAct;return max(smoothstep(39.+k,44.+k,abs(mla(q))),trHole(normalize(q)));}
 `;
   const FACE = (vs, fs, o = {}) => new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, U, o.un || {}), vertexShader: G + vs, fragmentShader: G + fs, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, (delete o.un, o)));
 
@@ -43,13 +43,15 @@ float hole(vec3 d){vec3 q=d+.05*(vec3(ns(d*9.),ns(d*9.+5.),ns(d*9.+11.))-.5)*2.;
 
   // ---------- permukaan Matahari ----------
   const sun = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), FACE(`varying vec3 d,n,v;void main(){d=position;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}`, `
-varying vec3 d,n,v;void main(){vec3 q=normalize(d);float t=uTime*.035;float mu=max(dot(normalize(n),normalize(v)),0.);
+uniform vec4 uSp[24];varying vec3 d,n,v;void main(){vec3 q=normalize(d);float t=uTime*.035;float mu=max(dot(normalize(n),normalize(v)),0.);
 float a=fbm(q*6.+vec3(0,t,0)),b=fbm(q*17.+a*2.4+vec3(t*1.6,0,0)),c=ns(q*70.+b*3.+t*2.);
-float m=abs(mla(q)),ar=smoothstep(.56,.8,fbm(q*3.3+3.7))*smoothstep(36.,14.,m)*(1.-trHole(q));
+float m=abs(mla(q)),ar=smoothstep(.56,.8,fbm(q*3.3+3.7))*smoothstep(36.,14.,m)*(1.-trHole(q))*mix(1.,.15,uCy);
+float sp=0.,pn=0.;if(uCy>.01)for(int i=0;i<24;i++){float w=uSp[i].w;if(w<=0.)continue;float a1=distance(q,uSp[i].xyz)+(b-.5)*.02;vec3 e=normalize(cross(vec3(0.,1.,0.),uSp[i].xyz));float a2=distance(q,normalize(uSp[i].xyz+e*w*2.6))+(b-.5)*.02;ar+=.75*uCy*smoothstep(w*5.,w*.8,min(a1,a2));sp=max(sp,max(smoothstep(w*.62,w*.48,a1),smoothstep(w*.48,w*.36,a2)));pn=max(pn,max(smoothstep(w*1.1,w*.9,a1),smoothstep(w*.85,w*.7,a2)));}
 float x=.2+.62*b*a*1.9+.14*c+ar*.75;float ho=hole(q);
 float pl=smoothstep(.62,.8,b);x=mix(x,.055+.05*b+.05*pl,ho*.93);
 vec3 k=mix(vec3(.20,.045,.015),vec3(.98,.42,.07),smoothstep(.0,.62,x));k=mix(k,vec3(1.,.86,.52),smoothstep(.55,1.15,x));
 k=mix(k,vec3(.035,.05,.085)+k*vec3(.22,.26,.34),ho*.9);
+k=mix(k,vec3(.42,.15,.04),pn*.85*uCy);k=mix(k,vec3(.035,.012,.01),sp*uCy);
 k*=.62+.5*pow(mu,.5);k+=vec3(1.,.55,.18)*pow(1.-mu,3.)*.75*(1.-ho*.6);
 float e=ho*(1.-ho)*4.;float pu=.7+.3*sin(uTime*2.4);k+=cF*(e*.95+ho*.16)*uHole*pu;
 float be=smoothstep(17.,7.,m)*(1.-ho);k+=cS*be*uBelt*.24*pu;
@@ -59,11 +61,11 @@ gl_FragColor=vec4(k,1.);}`, { transparent: false, depthWrite: true, blending: TH
   { const R = 6.2, m = FACE(`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, `
 uniform vec3 uCam;uniform float op;varying vec3 p;const float R=${R.toFixed(1)};
 float dens(vec3 x){float d=length(x);vec3 q=x/d;float r=exp((d-1.)/(uA+uB*2.));
- float m=mla(q);float am=abs(m);float w=mix(26.,5.5,smoothstep(1.,3.4,r));
+ float m=mla(q);float am=abs(m);float w=mix(mix(26.,5.5,smoothstep(1.,3.4,r)),58.,uCy*uAct*.75);
  float tw=trWind(q)*smoothstep(-26.,-6.,m+20.*0.);float ray=.35+1.3*ns(q*vec3(7.)+2.3)*ns(q*19.+vec3(0,uTime*.01,0))*1.7;
  float st=exp(-m*m/(w*w))*(1.-.85*trHole(q));
- float fal=1./pow(r,1.55);float base=exp(-(r-1.)*5.5)*(1.-.88*max(smoothstep(36.,44.,am),trHole(q)));
- float pl=max(smoothstep(40.,55.,am),trHole(q))*(.4+1.2*pow(ns(q*26.),3.));
+ float fal=1./pow(r,1.55);float base=exp(-(r-1.)*5.5)*(1.-.88*max(smoothstep(36.+52.*uCy*uAct,44.+52.*uCy*uAct,am),trHole(q)));
+ float pl=max(smoothstep(40.+52.*uCy*uAct,55.+52.*uCy*uAct,am),trHole(q))*(.4+1.2*pow(ns(q*26.),3.));
  return st*ray*ray*fal*1.05+base*.9+pl*fal*.10;}
 void main(){vec3 o=uCam,dr=normalize(p-uCam);float b=dot(o,dr),c=dot(o,o)-R*R,h=b*b-c;if(h<0.)discard;h=sqrt(h);float t0=max(-b-h,0.),t1=-b+h;
  float cs=dot(o,o)-1.,hs=b*b-cs;if(hs>0.&&-b-sqrt(hs)>0.)t1=-b-sqrt(hs);
@@ -133,12 +135,12 @@ void main(){float life=smax/a.z,ag=mod(uT+a.w*life,life);float x=a.x/${F.dF.toFi
   // ---------- heliospheric current sheet ----------
   const HF = `
 uniform float op;varying float vr,vg,vl,y;varying vec3 vp;float gl(float x,float w){float f=abs(fract(x-.5)-.5),d=fwidth(x);return (1.-smoothstep(d*w*.5,d*(w*.5+1.),f))*smoothstep(.55,.12,d);}void main(){vec3 n=normalize(cross(dFdx(vp),dFdy(vp)));float f=abs(dot(n,normalize(vp)));float rim=pow(1.-f,2.);
- float l=.5+.5*dot(n,normalize(vec3(.2,.9,.4)));float w=fract((vg-uT)/3.);float cr=smoothstep(.86,1.,1.-w);
- vec3 k=mix(cH*.55,cH,l);k=mix(k,vec3(.9,1.,.95),rim*.35);float li=max(gl(vl,1.1)*.8,gl(vg-uT,1.1)*.45);k=mix(k,vec3(.78,1.,.88),li*.6);float a=(.09+.42*rim+.09*l+cr*.10+li*.24)*smoothstep(uRev,uRev*.86,vr)*smoothstep(.2,2.,length(vp));
+ float l=.5+.5*dot(n,normalize(vec3(.2,.9,.4)));
+ vec3 k=mix(cH*.55,cH,l);k=mix(k,vec3(.9,1.,.95),rim*.35);float li=max(gl(vl/3.,1.6),gl(vl,1.5)*(1.-clamp(uOm/${F.OM.toFixed(6)},0.,1.)))*.9;k=mix(k,vec3(.78,1.,.88),li*.6);float a=(.09+.42*rim+.09*l+li*.24)*smoothstep(uRev,uRev*.86,vr)*smoothstep(.2,2.,length(vp));
  a+=smoothstep(uRev*.94,uRev*.985,vr)*smoothstep(uRev*1.03,uRev*.985,vr)*.25*step(uRev,2400.);
  gl_FragColor=vec4(k,clamp(a,0.,.82)*op);}`;
   { const NU = 240, NV = 260, dA = [], rA = [], gA = [], lA = [], ix = []; const cols = [];
-    for (let j = 0; j <= NU; j++) { const lo = j / NU * 2 * Math.PI, la = F.hcsLat(lo), a0 = F.ageOf(lo, la, F.RSS), a1 = F.ageOf(lo, la, F.RMAX * .97); cols.push(1); for (let i = 0; i <= NV; i++) { const a = a0 + (a1 - a0) * Math.pow(i / NV, 1.5), q = F.at(lo, la, a); dA.push(...q.d); rA.push(q.r); gA.push(a); lA.push(j / NU * 36); } }
+    for (let j = 0; j <= NU; j++) { const lo = j / NU * 2 * Math.PI, la = F.hcsLat(lo), a0 = F.ageOf(lo, la, F.RSS), a1 = F.ageOf(lo, la, F.RMAX * .97); cols.push(1); for (let i = 0; i <= NV; i++) { const a = a0 + (a1 - a0) * Math.pow(i / NV, 1.5), q = F.at(lo, la, a); dA.push(...q.d); rA.push(q.r); gA.push(a); lA.push(j / NU * 12); } }
     for (let j = 0; j < NU; j++) for (let i = 0; i < NV; i++) { const p = j * (NV + 1) + i, q = p + NV + 1; ix.push(p, q, p + 1, q, q + 1, p + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dA, 3)); g.setAttribute('r', new THREE.Float32BufferAttribute(rA, 1)); g.setAttribute('g', new THREE.Float32BufferAttribute(gA, 1)); g.setAttribute('l', new THREE.Float32BufferAttribute(lA, 1)); g.setIndex(ix);
     const m = FACE(`attribute float r,g,l;varying float vr,vg,vl;varying vec3 vp;varying float y;void main(){vr=r;vg=g;vl=l;y=position.y;vec4 p=modelViewMatrix*vec4(position*disp(r),1.);vp=p.xyz;gl_Position=projectionMatrix*p;}`, HF, { un: op(), side: THREE.DoubleSide, blending: THREE.NormalBlending });
@@ -154,7 +156,7 @@ const float WS=${(F.VS * F.KMS).toFixed(4)},WF=${(F.VF * F.KMS).toFixed(4)},SC=$
   { const NU = 240, NV = 300, q = [], ix = []; for (let j = 0; j <= NU; j++) for (let i = 0; i <= NV; i++) q.push(j / NU * 2 * Math.PI, ag0 + (agMax - ag0) * Math.pow(i / NV, 1.4), 0);
     for (let j = 0; j < NU; j++) for (let i = 0; i < NV; i++) { const p = j * (NV + 1) + i, z = p + NV + 1; ix.push(p, z, p + 1, z, z + 1, p + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix);
-    const m = FACE(AG + `varying float vr,vg,vl,y;varying vec3 vp;void main(){float lo=position.x,a=position.y;vr=rS(WS*a);vg=a;vl=lo*5.7295779;vec3 d=dl(lo-uOm*max(0.,a-SC/WS),hl(lo));y=d.y;vec4 p=modelViewMatrix*vec4(d*disp(vr),1.);vp=p.xyz;gl_Position=projectionMatrix*p;}`, HF, { un: Object.assign(op(), { tR }), side: THREE.DoubleSide, blending: THREE.NormalBlending });
+    const m = FACE(AG + `varying float vr,vg,vl,y;varying vec3 vp;void main(){float u=position.x,a=position.y;vr=rS(WS*a);vg=a;vl=u*1.9098593;vec3 c0=vec3(cos(uTilt),-sin(uTilt),0.)*cos(u)+vec3(0.,0.,-1.)*sin(u);float bk=uOm*max(0.,a-SC/WS);vec3 d=vec3(c0.x*cos(bk)-c0.z*sin(bk),c0.y,c0.x*sin(bk)+c0.z*cos(bk));y=d.y;vec4 p=modelViewMatrix*vec4(d*disp(vr),1.);vp=p.xyz;gl_Position=projectionMatrix*p;}`, HF, { un: Object.assign(op(), { tR }), side: THREE.DoubleSide, blending: THREE.NormalBlending });
     layer('labS', new THREE.Mesh(g, m), m).o.renderOrder = 2; }
   // garis yang juga dihitung di GPU. q = (bujur, lintang, umur awal, umur akhir); mode 0 garis medan, mode 1 irisan HCS di satu arah tetap
   function live(name, list, width, mode, frag) { const q = []; for (const [lo, la, amax, n] of list) for (let i = 0; i < n; i++) q.push(lo, la, amax * Math.pow(i / n, 1.4), amax * Math.pow((i + 1) / n, 1.4));
@@ -162,7 +164,7 @@ const float WS=${(F.VS * F.KMS).toFixed(4)},WF=${(F.VF * F.KMS).toFixed(4)},SC=$
     const m = FACE(AG + `attribute vec4 q;uniform float wd;varying float e,r,po,ag,cd;
 vec4 at(float a){float W=${mode ? 'WS' : 'abs(q.y)>.4?WF:WS'};r=rS(W*a);float b=uOm*max(0.,a-SC/W);vec3 d=${mode ? 'dl(q.x-uAng,hl(q.x-uAng+b))' : 'dl(q.x-b,q.y)'};return projectionMatrix*modelViewMatrix*vec4(d*disp(r),1.);}
 void main(){vec4 b=at(q.w);float r1=r;vec4 a=at(q.z);r=mix(r,r1,position.x);const float n=.03;if(a.w<n||b.w<n){gl_Position=vec4(2.,2.,2.,1.);return;}
- vec2 s=(b.xy/b.w-a.xy/a.w)*uRes;float l=length(s);s=l>1e-4?s/l:vec2(1,0);vec4 p=mix(a,b,position.x);p.xy+=vec2(-s.y,s.x)*position.y*wd*uPx/uRes*2.*p.w;gl_Position=p;e=position.y;cd=p.w;ag=mix(q.z,q.w,position.x);po=q.y-hl(q.x);}`, `uniform float op;varying float e,r,po,ag,cd;void main(){float a=exp(-e*e*5.)*smoothstep(uRev,uRev*.8,r)*smoothstep(2.4,3.,r);vec3 k=vec3(1.);${frag}gl_FragColor=vec4(k*a*op,1.);}`, { un: Object.assign(op(), { tR, wd: { value: width } }) });
+ vec2 s=(b.xy/b.w-a.xy/a.w)*uRes;float l=length(s);s=l>1e-4?s/l:vec2(1,0);vec4 p=mix(a,b,position.x);p.xy+=vec2(-s.y,s.x)*position.y*wd*uPx/uRes*2.*p.w;gl_Position=p;e=position.y;cd=p.w;ag=mix(q.z,q.w,position.x);po=dot(dl(q.x,q.y),MA);}`, `uniform float op;varying float e,r,po,ag,cd;void main(){float a=exp(-e*e*5.)*smoothstep(uRev,uRev*.8,r)*smoothstep(2.4,3.,r);vec3 k=vec3(1.);${frag}gl_FragColor=vec4(k*a*op,1.);}`, { un: Object.assign(op(), { tR, wd: { value: width } }) });
     layer(name, new THREE.Mesh(g, m), m).o.renderOrder = 4; }
   { const l = [], amF = F.sOf(F.RMAX * .97) / (F.VF * F.KMS); for (const la of [-55, -32, 32, 55]) for (let j = 0; j < 8; j++) l.push([(j * 45 + (la > 0 ? 22 : 0)) * D, la * D, amF, 200]); live('labL', l, 1.4, 0, 'k=po>0.?cP:cN;a*=.75;');
     live('cut', [[0, 0, agMax, 700]], 3.4, 1, 'k=mix(cH,vec3(1.),.25);'); }

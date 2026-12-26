@@ -2,6 +2,8 @@
 
 An interactive 3D story of the solar wind, from the corona to Earth, told in six levels with one Sun, one heliosphere and one camera that never cuts.
 
+**[Open the live page](https://aapnegara.github.io/corona-to-earth/)**
+
 I use it to study for the course *Plasma Physics of the Sun* at KU Leuven. **The page itself is in Indonesian**; an English version may follow.
 
 ![Coronal holes and the slow wind around them](docs/wind-sources.jpg)
@@ -14,7 +16,7 @@ I use it to study for the course *Plasma Physics of the Sun* at KU Leuven. **The
 | 2. Wind sources | fast wind from coronal holes, slow wind from the streamer belt | Where does the wind leave the Sun? |
 | 3. Acceleration | the wind passing the sonic point | What pushes it out against gravity? |
 | 4. Parker spiral | plasma moving radially while the field line winds up | Why is the field a spiral if the plasma moves straight? |
-| 5. Heliospheric current sheet | the ballerina skirt, plus a lab to test its cause | Why is the sheet wavy? |
+| 5. Heliospheric current sheet | the ballerina skirt, a lab to test its cause, and the solar cycle | Why is the sheet wavy, and does it change? |
 | 6. Earth | sector crossings, fast wind running into slow wind, forward and reverse shocks | What do we measure at Earth? |
 
 Two plasma parcels, *Si Cepat* (the fast one, blue) and *Si Lambat* (the slow one, orange), appear from level 2 onwards and meet in level 6.
@@ -35,6 +37,16 @@ Level 5 has a lab where you can change the magnetic tilt, the solar rotation and
 
 So the tilt, together with rotation, makes the sheet wavy. The equatorial coronal hole is what puts the strong fast stream in Earth's path. At larger tilts (try 30°), wind from the polar holes reaches the equator too, and the interaction is strong even without the equatorial hole.
 
+## The solar cycle
+
+Level 5 ends with a slider that runs through 22 years.
+
+![The Sun at solar maximum, with the butterfly diagram](docs/solar-maximum.jpg)
+
+- **Sunspots** appear first at higher latitudes and later closer to the equator, which draws the butterfly diagram. Single spots do not migrate: each one appears and fades at its own latitude.
+- **Polar coronal holes** are large at minimum and disappear towards maximum.
+- **The current sheet** is almost flat at minimum and almost upright at maximum. The poles then swap polarity, so the magnetic pattern takes about 22 years to repeat.
+
 ## Run it
 
 Open `index.html` in a browser with WebGL 2, or serve the folder:
@@ -50,7 +62,7 @@ There is no build step. [three.js](https://threejs.org) r128 loads from cdnjs, s
 |---|---|
 | Drag / scroll | turn the view / zoom |
 | `←` `→` | previous / next scene |
-| `F` | play as a film (about 3 minutes) |
+| `F` | play as a film (a little over 3 minutes) |
 | `H` | hide the text |
 | `Space` | pause |
 
@@ -81,6 +93,8 @@ $$\frac{\partial v}{\partial r} = \frac{\Omega}{v}\,\frac{\partial v}{\partial \
 - The two shocks are drawn schematically. They usually form fully only beyond about 2 AU.
 - Earth stays still, so the pattern returns every 25.4 days instead of about 27.
 - The lab shows steady states, not the transition between them.
+- The sunspots are random examples that follow the pattern of the butterfly diagram, not observations. They are drawn larger and last longer than real ones.
+- In the solar cycle scenes the dipole simply turns over. On the real Sun it weakens, becomes disordered around maximum, and grows back with the opposite polarity.
 
 ## Files
 
@@ -95,7 +109,7 @@ To translate the page, change the scene list `B`, the self-test list `QA` and th
 
 ## Sources
 
-- Lecture 2 of *Plasma Physics of the Sun* (KU Leuven, 2026): wind speeds and densities, Parker spiral, current sheet, interaction regions. Slides and transcripts are not included here. On the page, anything beyond the lecture is marked *tambahan* ("addition").
+- Lectures 1 and 2 of *Plasma Physics of the Sun* (KU Leuven, 2026): corona, solar cycle and butterfly diagram, wind speeds and densities, Parker spiral, current sheet, interaction regions. Slides and transcripts are not included here. On the page, anything beyond the lecture is marked *tambahan* ("addition").
 - E. N. Parker (1958), "Dynamics of the Interplanetary Gas and Magnetic Fields", *Astrophysical Journal* 128, 664.
 - P. Riley and R. Lionello (2011), "Mapping Solar Wind Streams from the Sun to 1 AU: A Comparison of Techniques", *Solar Physics* 270, 575.
 

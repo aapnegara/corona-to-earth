@@ -70,6 +70,16 @@ const B = [
    q: 'Bumi ada di tengah lembaran ini. Apa yang dirasakannya?', src: 'Tambahan. Tiap keadaan digambar sebagai keadaan tetap, seolah Matahari selalu begitu.',
    cap: ['Buktinya: tegakkan sumbu magnetnya, dan roknya menjadi datar.', 'Miringkan lagi, roknya kembali. Coronal hole-nya tidak diubah sama sekali.'],
    lab: [['Sumbu magnet', { axl: 1 }, 'hcs'], ['Sumbu rotasi', { axl: 0 }, 'w'], ['Orbit Bumi', { orb: AU, lon: 20 }, 'w']] },
+ { lv: 4, h: 'Minimum dan maksimum', fr: 'i', d: 7.4, az: -70, el: 9, dr: .4, rate: .55, A: .95, rev: 14, cyc: 1, hud: 'siklus', lay: { corona: .75, labL: .55, axR: .8 },
+   p: 'Rok tadi tidak selalu serapi itu. Tiap kira-kira <b>11 tahun</b>, Matahari berganti dari tenang (<b>minimum</b>) ke ramai (<b>maksimum</b>), lalu tenang lagi. Geser tahunnya, lalu lihat Matahari dan grafik di kanan.',
+   q: 'Kalau Matahari berubah, apa yang terjadi pada roknya?', src: 'Lecture 1 slide 22 dan 23, transcript L123 dan L125. Sunspot-nya contoh acak yang mengikuti pola slide, bukan data asli, dan dibuat lebih besar dan lebih awet.',
+   cap: ['Kira-kira tiap 11 tahun, Matahari berganti dari tenang ke ramai, lalu tenang lagi.', 'Sunspot mulai muncul di lintang tinggi, lalu makin dekat ekuator. Jadilah sayap kupu-kupu.'],
+   lab: [] },
+ { lv: 4, h: 'Roknya ikut berubah', fr: 'i', d: 215, az: -70, el: 15, dr: .4, rate: 1.2, A: .3, rev: 2050, sun: 13, cyc: 1, hud: 'siklus', lay: { labS: .9, labL: .4, axR: 1, axM: 1 },
+   p: 'Saat <b>minimum</b> lembarannya hampir datar, saat <b>maksimum</b> hampir tegak. Sesudah itu kedua kutub <b>bertukar tanda</b>: <b class="pos">merah</b> pindah dari utara ke selatan. Baru kembali seperti semula setelah <b>22 tahun</b>.',
+   q: 'Kembali ke keadaan tenang: apa yang dirasakan Bumi?', src: 'Siklus 22 tahun: lecture 1 slide 24. Tambahan: di sini dipolnya digambar berputar utuh. Aslinya ia melemah, lalu tumbuh lagi dengan arah terbalik, dan lembarannya kusut.',
+   cap: ['Rok itu ikut berubah: hampir datar saat minimum, hampir tegak saat maksimum.', 'Lalu kedua kutub bertukar tanda. Kembali seperti semula butuh 22 tahun.'],
+   lab: [['Sumbu magnet', { axl: 1 }, 'hcs'], ['Sumbu rotasi', { axl: 0 }, 'w']] },
  { lv: 5, h: 'Lembaran itu menyapu Bumi', fr: 'i', d: 25, az: 52, el: 7, dr: .5, t: [48, 0, 0], rate: 1.1, A: .35, rev: 700, pol: 1, hud: 'earth', lay: { hcs: .85, eq: .3, orbE: .6, earth: 1, far: .25, corona: .5 },
    p: 'Kita turun ke Bumi. Lembarannya ikut berputar bersama Matahari, jadi Bumi kadang ada di <b>atasnya</b>, kadang di <b>bawahnya</b>. Tiap kali lembaran lewat, arah medan yang diukur berbalik. Itu <b>sector boundary crossing</b>. Lihat pita warna di grafik.',
    q: 'Selain arah medan, kecepatan wind juga berubah. Apa yang terjadi saat yang cepat menyusul?', src: 'Slide 11. Istilah sector boundary: tambahan.',
@@ -99,10 +109,21 @@ const QA = [
  ['Apa itu HCS, dan kenapa bergelombang?', 'Permukaan antara medan yang menuju dan menjauhi Matahari. Coronal hole di ekuator bukan penyebabnya. Sumbu magnet miring terhadap sumbu rotasi, jadi batasnya naik turun, lalu wind membawa pola itu ke luar.'],
  ['Bagaimana CIR terbentuk, dan kenapa disebut co-rotating?', 'Fast wind menyusul slow wind yang lepas lebih dulu, lalu plasma terhimpit di antaranya. Coronal hole asalnya ikut berputar, jadi polanya bisa kembali tiap rotasi.']];
 
+// ---------- siklus Matahari: y dalam tahun, 0-22 (dua siklus 11 tahun) ----------
+const CY = (() => { const f = x => x <= 0 ? 0 : x ** 3 / (Math.exp((x / 4.6) ** 2) - .71), pk = f(4.3), rn = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(4711), g = () => rn() + rn() + rn() - 1.5;
+  const act = y => Math.min(1, (f(y + .4) + f(y - 10.6) + f(y + 11.4) + f(y - 21.6)) / pk), pts = [];
+  for (let k = -1; k < 2; k++) for (let i = 0; i < 640; i++) { const x = rn() * 13; if (rn() > f(x) / pk) continue; const y = k * 11 + x - .4; if (y < 0 || y > 22) continue; const m = 31 * Math.exp(-x / 6.8) + 1.5; pts.push({ y, lat: (rn() < .5 ? -1 : 1) * Math.max(1.5, m + g() * (3.5 + m * .32)), lon: rn() * 2 * Math.PI, s: .035 + .05 * rn() * rn() }); }
+  pts.sort((a, b) => a.y - b.y);
+  // sudut sumbu magnet: 8 derajat saat minimum, lewat 90 saat maksimum, lalu terbalik
+  const turn = x => x < 4.3 ? 8 + 164 * F.ss(0, 8.6, x) : 8 + 164 * F.ss(-1.9, 10.5, x), ang = y => { const a = turn(y % 11); return Math.floor(y / 11) % 2 ? 180 - a : a; };
+  const fase = y => { const x = y % 11; return x < 1.3 || x > 9.8 ? 'minimum' : x < 3.3 ? 'menuju maksimum' : x < 5.6 ? 'maksimum' : 'menurun'; };
+  return { act, pts, ang, fase, trunk: y => { const x = y % 11; return F.ss(5.4, 6.6, x) * F.ss(10.4, 9.2, x); } }; })();
+const cyc = { y: 0, play: true };
+
 // ---------- keadaan ----------
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let cur = -1, film = false, paused = false, tB = 0, capI = -1, recall = false, T = 0, time = 0, Tb = 0, uF = 0;
-const S = { ld: Math.log(8.2), az: 62 * D, el: 9 * D, A: .95, lr: Math.log(60), pol: 0, hole: 0, belt: 0, rate: .1, t: new V3(), ew: 0, beads: 0, sh: 0, shy: 0, drift: 0, tilt: 20, om: 1, tr: 1, sun: 1 }, Vv = {}; for (const k in S) Vv[k] = k === 't' ? new V3() : 0;
+const S = { ld: Math.log(8.2), az: 62 * D, el: 9 * D, A: .95, lr: Math.log(60), pol: 0, hole: 0, belt: 0, rate: .1, t: new V3(), ew: 0, beads: 0, sh: 0, shy: 0, drift: 0, tilt: 20, om: 1, tr: 1, sun: 1, cy: 0 }, Vv = {}; for (const k in S) Vv[k] = k === 't' ? new V3() : 0;
 const lay = {}, vlay = {}; for (const k in L) lay[k] = vlay[k] = 0; lay.corona = 1;
 const user = { az: 0, el: 0, z: 0 };
 let rotA = 0; const ang = () => rotA, eks = { tilt: 20, rot: 1, hole: 1, view: 'side' }, EQ = { VE: F.VE.slice(), N: F.N.slice(), P: F.P.slice() }; let eqKey = '20.00|1.00|1.00';
@@ -121,8 +142,10 @@ function go(i, keep) {
   $('lay').textContent = `Level ${b.lv + 1} dari 6 · ${LV[b.lv]}`; $('ttl').textContent = b.h; $('txt').innerHTML = b.p; $('why').textContent = b.q; $('src').textContent = b.src;
   const last = i === B.length - 1; $('next').textContent = last ? 'Ulangi dari awal' : B[i + 1].lv > b.lv ? `Lanjut: ${LV[b.lv + 1]}` : 'Lanjut'; $('prev').disabled = i === 0;
   [...$('nav').children].forEach((n, k) => { const all = B.filter(x => x.lv === k).length, done = B.slice(0, i + 1).filter(x => x.lv === k).length; n.firstChild.firstChild.style.width = done / all * 100 + '%'; k === b.lv ? n.setAttribute('aria-current', 'step') : n.removeAttribute('aria-current'); });
-  $('hud').dataset.m = b.hud || ''; $('eks').hidden = !b.eks; if (b.eks) { Object.assign(eks, { tilt: 20, rot: 1, hole: 1, view: 'side' }); eksUI(); } mkLabels(b); setRecall(false); $('panel').scrollTop = 0; if (paused) setPause(false);
+  $('hud').dataset.m = b.hud || ''; $('eks').hidden = !b.eks; $('siklus').hidden = !b.cyc; if (b.cyc && !(p && p.cyc)) { cyc.y = 0; cyc.play = !reduce; } if (b.cyc) cyUI(); if (b.eks) { Object.assign(eks, { tilt: 20, rot: 1, hole: 1, view: 'side' }); eksUI(); } mkLabels(b); setRecall(false); $('panel').scrollTop = 0; if (paused) setPause(false);
 }
+function cyUI() { const y = cyc.y, a = CY.ang(y), t = Math.min(a, 180 - a), x = CY.act(y); if (document.activeElement !== $('thn') || cyc.play) $('thn').value = y; $('thv').textContent = `${y.toFixed(1)} · ${CY.fase(y)}`; $('c2').textContent = x < .12 ? 'sangat sedikit' : x < .7 ? 'sedang' : 'banyak'; $('c3').textContent = x < .2 ? 'besar' : x < .6 ? 'menyusut' : 'hilang'; $('c4').textContent = t > 68 ? 'sedang bertukar' : a < 90 ? '+ (menjauh)' : '− (menuju)'; $('cplay').textContent = cyc.play ? 'Hentikan' : 'Putar'; $('cplay').setAttribute('aria-pressed', cyc.play); }
+$('thn').oninput = e => { cyc.play = false; cyc.y = +e.target.value; cyUI(); }; $('cplay').onclick = () => { cyc.play = !cyc.play; cyUI(); }; $('cmin').onclick = () => { cyc.play = false; cyc.y = Math.floor(Math.min(21.9, cyc.y) / 11) * 11 + .2; cyUI(); }; $('cmax').onclick = () => { cyc.play = false; cyc.y = Math.floor(Math.min(21.9, cyc.y) / 11) * 11 + 4.1; cyUI(); };
 function eksUI() { $('tilt').value = eks.tilt; $('tv').textContent = eks.tilt + '°'; $('erot').setAttribute('aria-pressed', !!eks.rot); $('erot').textContent = eks.rot ? 'Rotasi: menyala' : 'Rotasi: mati'; $('ehole').setAttribute('aria-pressed', !!eks.hole); $('ehole').textContent = eks.hole ? 'Hole di ekuator: ada' : 'Hole di ekuator: tidak'; $('eside').setAttribute('aria-pressed', eks.view === 'side'); $('etop').setAttribute('aria-pressed', eks.view === 'top');
   // hasil dihitung dari model, bukan ditulis tetap
   const E = F.eq(eks.tilt * D, eks.hole, eks.rot, { VE: new Float32Array(F.VE.length), N: new Float32Array(F.N.length), P: new Float32Array(F.P.length) }); let lo = 1e9, hi = 0; for (let j = 0; j < F.NP; j++) { const v = F.samp(E.VE, j * F.dP, F.sOf(AU)) / F.KMS; lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -193,6 +216,11 @@ function hud(b) { const m = b.hud; if (!m) return; const w = hc.clientWidth, h =
   if (m === 'parker') { const x0 = 32, x1 = w - 6, y0 = h - 20, y1 = 14, X = r => x0 + (x1 - x0) * Math.log(r) / Math.log(220), Y = v => y0 - (y0 - y1) * v / 760; hx.fillStyle = '#b9c3dd'; hx.strokeStyle = 'rgba(255,255,255,.14)'; hx.lineWidth = 1; for (const v of [0, 200, 400, 600]) { hx.beginPath(); hx.moveTo(x0, Y(v)); hx.lineTo(x1, Y(v)); hx.stroke(); hx.fillText(v, 4, Y(v) + 4); } hx.fillText('1', x0, h - 5); hx.fillText('10', X(10) - 6, h - 5); hx.textAlign = 'right'; hx.fillText('215 R☉', x1, h - 5); hx.textAlign = 'left';
     hx.setLineDash([3, 3]); hx.strokeStyle = 'rgba(255,255,255,.5)'; hx.beginPath(); hx.moveTo(X(F.RC), y1); hx.lineTo(X(F.RC), y0); hx.stroke(); hx.setLineDash([]); hx.fillStyle = '#dfe6fb'; hx.textAlign = 'right'; hx.fillText('sonik', X(F.RC) - 4, y1 + 8); hx.textAlign = 'left';
     for (const [k, c, sc] of [['f', '#62d8ff', F.VF], ['s', '#ffa94d', F.VS]]) { hx.strokeStyle = c; hx.lineWidth = 2; hx.beginPath(); curve.forEach(([r, v], i) => { const y = Y(v * sc / F.V1); i ? hx.lineTo(X(r), y) : hx.moveTo(X(r), y); }); hx.stroke(); if (P[k].vis > .2) { hx.fillStyle = '#fff'; hx.beginPath(); hx.arc(X(Math.max(1, P[k].r)), Y(F.shape(P[k].r) * sc), 4.5, 0, 7); hx.fill(); hx.strokeStyle = c; hx.stroke(); } } }
+  if (m === 'siklus') { const x0 = 30, x1 = w - 4, X = y => x0 + (x1 - x0) * y / 22, ym = 62, Y = l => ym - l * 1.02, b0 = 160, ps = w > 230 ? 2.4 : 2; hx.fillStyle = '#ffc65c'; hx.fillText('Letak sunspot', x0, 11);
+    hx.strokeStyle = 'rgba(255,255,255,.16)'; hx.lineWidth = 1; hx.fillStyle = '#b9c3dd'; for (const l of [30, 0, -30]) { hx.beginPath(); hx.moveTo(x0, Y(l)); hx.lineTo(x1, Y(l)); hx.stroke(); hx.fillText(l > 0 ? '30°' : l < 0 ? '−30°' : '0°', 2, Y(l) + 4); }
+    for (const p of CY.pts) { hx.fillStyle = p.y <= cyc.y ? '#ffb347' : 'rgba(255,255,255,.10)'; hx.fillRect(X(p.y), Y(p.lat) - 1, ps, ps); }
+    hx.fillStyle = '#ffc65c'; hx.fillText('Jumlahnya', x0, 118); hx.beginPath(); hx.moveTo(x0, b0); for (let i = 0; i <= 110; i++) hx.lineTo(X(i / 5), b0 - 34 * CY.act(i / 5)); hx.lineTo(x1, b0); hx.fillStyle = 'rgba(255,179,71,.35)'; hx.fill();
+    hx.strokeStyle = '#fff'; hx.lineWidth = 1.5; hx.beginPath(); hx.moveTo(X(cyc.y), 16); hx.lineTo(X(cyc.y), b0); hx.stroke(); hx.fillStyle = '#b9c3dd'; hx.fillText('0', x0, 173); hx.fillText('11', X(11) - 6, 173); hx.textAlign = 'right'; hx.fillText('22 tahun', x1, 173); hx.textAlign = 'left'; }
   if (m === 'lab') { const x0 = 6, x1 = w - 6, W0 = F.VS * F.KMS, y = 52, X = r => x0 + (x1 - x0) * r / 1935; hx.fillStyle = '#7ff5bb'; hx.fillText(w < 190 ? 'Irisan HCS, 0–9 AU' : 'Irisan HCS ke arah Bumi, 0–9 AU', x0, 12); hx.strokeStyle = 'rgba(255,255,255,.22)'; hx.lineWidth = 1; hx.setLineDash([3, 3]); hx.beginPath(); hx.moveTo(x0, y); hx.lineTo(x1, y); hx.stroke(); hx.setLineDash([]);
     hx.strokeStyle = '#58f0a4'; hx.lineWidth = 2.5; hx.beginPath(); for (let i = 0; i <= 150; i++) { const r = 12 + 1923 * i / 150, a = F.sOf(r) / W0, yy = y - waveLat(a) / D * .95; i ? hx.lineTo(X(r), yy) : hx.moveTo(X(r), yy); } hx.stroke(); hx.fillStyle = '#9fd4ff'; hx.beginPath(); hx.arc(X(AU), y, 3.6, 0, 7); hx.fill();
     hx.fillStyle = '#8fe3ff'; hx.fillText(w < 190 ? 'Kecepatan di Bumi' : 'Kecepatan wind di Bumi, 27 hari', x0, 104); hx.strokeStyle = '#62d8ff'; hx.lineWidth = 2; hx.beginPath(); for (let i = 0; i <= 130; i++) { const t = 27 * i / 130, v = F.samp(EQ.VE, -(ang() - U.uOm.value * t), sE) / F.KMS, yy = 164 - 48 * (v - 300) / 420, xx = x1 - (x1 - x0) * i / 130; i ? hx.lineTo(xx, yy) : hx.moveTo(xx, yy); } hx.stroke(); }
@@ -213,7 +241,8 @@ dpr = Math.min(1.75, devicePixelRatio || 1); new ResizeObserver(size).observe($(
 
 function step(dt) {
   const b = B[cur], w = reduce ? 8 : film ? 1.05 : 1.5, prev = ang(); time += dt; tB += dt;
-  spring(S, Vv, 'rate', Math.log(b.rate), dt, 2); const dT = paused ? 0 : Math.exp(S.rate) * dt; T += dT; const X = b.eks ? eks : { tilt: 20, rot: 1, hole: 1 }; spring(S, Vv, 'tilt', film && b.eks ? (tB > 2.2 && tB < DUR * .56 ? 0 : 20) : X.tilt, dt, film ? 2 : 4); spring(S, Vv, 'om', X.rot, dt, 2.6); spring(S, Vv, 'tr', X.hole, dt, 4); spring(S, Vv, 'sun', b.sun || 1, dt, 1.6); rotA += F.OM * Math.max(0, S.om) * dT;
+  spring(S, Vv, 'rate', Math.log(b.rate), dt, 2); const dT = paused ? 0 : Math.exp(S.rate) * dt; T += dT; if (b.cyc && cyc.play && !paused) cyc.y = (cyc.y + dt * (film ? 1.05 : .5)) % 22; const X = b.eks ? eks : b.cyc ? { tilt: CY.ang(cyc.y), rot: 1, hole: CY.trunk(cyc.y) } : { tilt: 20, rot: 1, hole: 1 }; spring(S, Vv, 'cy', b.cyc ? 1 : 0, dt, 2.4); U.uCy.value = Math.max(0, Math.min(1, S.cy)); U.uAct.value = CY.act(cyc.y);
+  if (S.cy > .01) { let n = 0; const sp = U.uSp.value; for (const p of CY.pts) { const a = cyc.y - p.y; if (a < 0 || a > .42 || n > 23) continue; const v = F.dir(p.lon, p.lat * D); sp[n++].set(v[0], v[1], v[2], p.s * F.ss(0, .08, a) * F.ss(.42, .28, a)); } while (n < 24) sp[n++].w = 0; } spring(S, Vv, 'tilt', film && b.eks ? (tB > 2.2 && tB < DUR * .56 ? 0 : 20) : X.tilt, dt, film ? 2 : 4); spring(S, Vv, 'om', X.rot, dt, 2.6); spring(S, Vv, 'tr', X.hole, dt, 4); spring(S, Vv, 'sun', b.sun || 1, dt, 1.6); rotA += F.OM * Math.max(0, S.om) * dT;
   // rotasi diserap kamera bila kerangkanya ikut Matahari
   if (b.fr === 's') S.az += ang() - prev; if (!paused && !reduce) S.drift += b.dr * D * dt;
   const base = b.fr === 's' ? ang() : 0; let want = b.az * D + base + S.drift * (film ? 1 : Math.min(1, 14 / (Math.abs(S.drift / D) + 14))); while (want - S.az > Math.PI * 1.02) want -= 2 * Math.PI; while (want - S.az < -Math.PI * 1.02) want += 2 * Math.PI;
@@ -223,7 +252,7 @@ function step(dt) {
   const pan = !film && !$('stage').classList.contains('clean'); spring(S, Vv, 'sh', pan && !narrow ? 1 : 0, dt, 2.5); spring(S, Vv, 'shy', narrow && pan ? 1 : 0, dt, 2.5);
   for (const k in L) { spring(lay, vlay, k, b.eks && eks.view === 'top' && !film ? ({ disc: 1, labS: .1, orbE: .9, earth: 1, ringB: 0, axM: 0 }[k] || 0) : b.lay[k] || 0, dt, 1.9); const v = Math.max(0, Math.min(1, lay[k])); L[k].op.value = v; L[k].o.visible = v > .004; }
   const tl = Math.max(0, S.tilt) * D, tr = Math.max(0, Math.min(1, S.tr)), omk = Math.max(0, Math.min(1, S.om)); U.uTilt.value = tl; U.uMA.value.set(Math.sin(tl), Math.cos(tl), 0); U.uTr.value = tr; U.uOm.value = F.OM * omk; U.uAng.value = ang() % (2 * Math.PI);
-  { const k = [S.tilt, omk, tr].map(x => Math.max(0, x).toFixed(2)).join('|'); if (k !== eqKey) { eqKey = k; F.eq(tl, tr, omk, EQ); W.discUp(EQ); } }
+  { const k = [S.tilt, omk, tr].map(x => Math.max(0, x).toFixed(2)).join('|'); if (k !== eqKey && !b.cyc) { eqKey = k; F.eq(tl, tr, omk, EQ); W.discUp(EQ); } }
   { const s = Math.max(1, S.sun); W.sun.scale.setScalar(s); L.ringB.o.scale.setScalar(s * 1.5); L.ringB.o.rotation.z = -tl; L.axM.o.rotation.z = F.TILT - tl; L.axM.o.scale.setScalar(1 + (s - 1) * .8); L.axR.o.scale.setScalar(1 + (s - 1) * .8); }
   U.uTime.value = time; U.uT.value = T; U.uA.value = S.A; U.uRev.value = Math.exp(S.lr); U.uPol.value = Math.max(0, Math.min(1, S.pol)); U.uHole.value = Math.max(0, S.hole); U.uBelt.value = Math.max(0, S.belt); rot.rotation.y = ang();
   // target
@@ -236,7 +265,7 @@ function step(dt) {
   W.earth.position.set(W.disp(AU), 0, 0); W.earth.scale.setScalar(Math.max(.42, W.earth.position.distanceTo(cp) * .0085));
   parcels(b); beads();
 }
-function draw() { ren.render(scene, cam); drawLabels(VW, VH); const b = B[cur]; if (hudN++ % 3 === 0) { hud(b); const half = Math.exp(S.ld + user.z) * Math.tan(cam.fov * D / 2) * Math.min(1.6, cam.aspect); $('sc').textContent = fmtR(Math.max(1, W.undisp(Math.max(1.01, half)))); const rt = Math.exp(S.rate) * 24; $('rt').textContent = rt < 20 ? `${rt.toFixed(1)} jam` : `${(rt / 24).toFixed(1)} hari`; } }
+function draw() { ren.render(scene, cam); drawLabels(VW, VH); const b = B[cur]; if (hudN++ % 3 === 0) { hud(b); if (b.cyc && cyc.play) cyUI(); const half = Math.exp(S.ld + user.z) * Math.tan(cam.fov * D / 2) * Math.min(1.6, cam.aspect); $('sc').textContent = fmtR(Math.max(1, W.undisp(Math.max(1.01, half)))); const rt = Math.exp(S.rate) * 24; $('rt').textContent = rt < 20 ? `${rt.toFixed(1)} jam` : `${(rt / 24).toFixed(1)} hari`; } }
 const DUR = 10.5, filmLen = B.length * DUR;
 function filmStep() { const b = B[cur], c = b.cap, i = Math.min(c.length - 1, Math.floor(tB / (DUR / c.length))), into = tB - i * DUR / c.length, len = DUR / c.length; if (i !== capI) { capI = i; $('cap').textContent = c[i]; } $('cap').style.opacity = into > .25 && into < len - .35 ? 1 : 0; $('fb').style.width = (cur * DUR + tB) / filmLen * 100 + '%'; if (tB > DUR) { if (cur < B.length - 1) go(cur + 1, 1); else { setFilm(false); } } }
 S.rate = Math.log(.1); Vv.rate = 0;
@@ -246,5 +275,5 @@ function loop(t) { if (manual) return; requestAnimationFrame(loop); const dt = M
   // turunkan resolusi pelan-pelan bila laptopnya berat
   if (raw < 400) { tl += raw; fr++; } if (fr === 60) { const f = tl / fr; fr = tl = 0; if (f > 27 && dpr > .75) { dpr = Math.max(.75, dpr * .8); size(); } } }
 requestAnimationFrame(loop); $('load').remove();
-window.uji = { stop() { manual = true; }, go, film: setFilm, run(s, h = 1 / 30) { for (let t = 0; t < s; t += h) { if (film) filmStep(); step(h); } hudN = 0; draw(); }, B, S, eks, eksUI, get T() { return T; }, get cur() { return cur; }, P };
+window.uji = { stop() { manual = true; }, go, film: setFilm, run(s, h = 1 / 30) { for (let t = 0; t < s; t += h) { if (film) filmStep(); step(h); } hudN = 0; draw(); }, B, S, cyc, cyUI, CY, eks, eksUI, get T() { return T; }, get cur() { return cur; }, P };
 }
